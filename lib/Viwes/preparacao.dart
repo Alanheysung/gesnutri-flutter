@@ -3,222 +3,249 @@ import '../Controllers/PreparacaoController.dart';
 import '../Models/PreparacaoModel.dart';
 
 class PreparacaoView extends StatefulWidget {
+  const PreparacaoView({super.key});
+
   @override
-  _PreparacaoViewState createState() => _PreparacaoViewState();
+  State<PreparacaoView> createState() => _PreparacaoViewState();
 }
 
 class _PreparacaoViewState extends State<PreparacaoView> {
   final PreparacaoController _controller = PreparacaoController();
   final _formKey = GlobalKey<FormState>();
 
-  // Controladores para os campos da tela principal
-  final TextEditingController nomeController = TextEditingController();
-  final TextEditingController medidaController = TextEditingController();
-  final TextEditingController pcLiquidoController = TextEditingController();
-  final TextEditingController pcBrutoController = TextEditingController();
-  final TextEditingController fcController = TextEditingController();
-  final TextEditingController fonteController = TextEditingController();
-  final TextEditingController grupoController = TextEditingController();
-  final TextEditingController itemController = TextEditingController();
-  final TextEditingController pesquisaController = TextEditingController();
+  // ===== Paleta (igual EscolaView) =====
+  static const Color bg = Color(0xFFF6F7F7);
+  static const Color surface = Colors.white;
+  static const Color primary = Color(0xFF1F8E4D);
+  static const Color primarySoft = Color(0xFFE6F6EC);
 
-  String? selectedItem;
-  String? selectedMedida;
-  String? selectedFilterType = 'Nome'; // Tipo de filtro: Nome, Grupo, Item
+  static const Color textPrimary = Color(0xFF111827);
+  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color border = Color(0xFFE5E7EB);
 
-  List<String> itens = ['Item 1', 'Item 2', 'Item 3'];
-  List<String> medidas = ['g']; // Só tem a opção 'g'
+  // ===== Controllers =====
+  final TextEditingController _nomeController = TextEditingController();
+  final TextEditingController _pcLiquidoController = TextEditingController();
+  final TextEditingController _pcBrutoController = TextEditingController();
+  final TextEditingController _fcController = TextEditingController();
+  final TextEditingController _fonteController = TextEditingController();
+  final TextEditingController _grupoController = TextEditingController();
+  final TextEditingController _pesquisaController = TextEditingController();
 
-  List<Preparacao> preparacoesFiltradas = [];
+  // Dropdowns / filtros
+  String? _itemSelecionado;
+  String? _medidaSelecionada;
+  String _tipoFiltro = 'Nome';
+
+  // TODO: substitua pelos itens reais do seu fluxo
+  final List<String> _itens = const ['Item 1', 'Item 2', 'Item 3'];
+  final List<String> _medidas = const ['g'];
+
+  List<Preparacao> _preparacoesFiltradas = [];
 
   @override
   void initState() {
     super.initState();
-    preparacoesFiltradas = _controller.listarPreparacoes(); // Inicializa com todas as preparações
+    _preparacoesFiltradas = _controller.listarPreparacoes();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("Cadastro de Preparação")),
-      body: SingleChildScrollView( // Tornando a tela rolável
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Formulário de cadastro
-            Row(
-              children: [
-                Expanded(
-                  flex: 1,
-                  child: SingleChildScrollView(
-                    child: Container(
-                      padding: EdgeInsets.all(16.0),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildTextField("Nome", nomeController),
-                            _buildDropdown("Item", itens, selectedItem, (value) {
-                              setState(() {
-                                selectedItem = value;
-                              });
-                            }),
-                            _buildDropdown("Medida", medidas, selectedMedida, (value) {
-                              setState(() {
-                                selectedMedida = value;
-                              });
-                            }),
-                            Row(
-                              children: [
-                                Expanded(child: _buildTextField("PC Líquido", pcLiquidoController, isNumeric: true, isDouble: true)),
-                                SizedBox(width: 16),
-                                Expanded(child: _buildTextField("PC Bruto", pcBrutoController, isNumeric: true, isDouble: true)),
-                              ],
-                            ),
-                            _buildTextField("FC", fcController, isNumeric: true, isInt: true),
-                            _buildTextField("Fonte de Informações", fonteController),
-                            _buildTextField("Grupo", grupoController),
-                            SizedBox(height: 20),
-                            ElevatedButton(
-                              onPressed: _adicionarPreparacao,
-                              child: Text("Adicionar"),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(width: 16),
-              ],
-            ),
-            SizedBox(height: 20),  // Espaço entre o formulário e a tabela
-            // Filtro de pesquisa
-            Row(
-              children: [
-                // Dropdown para selecionar o tipo de filtro
-                DropdownButton<String>(
-                  value: selectedFilterType,
-                  onChanged: (value) {
-                    setState(() {
-                      selectedFilterType = value;
-                    });
-                  },
-                  items: ['Nome', 'Grupo', 'Item']
-                      .map((filterType) => DropdownMenuItem<String>(
-                            value: filterType,
-                            child: Text(filterType),
-                          ))
-                      .toList(),
-                ),
-                SizedBox(width: 16),
-                // Campo de pesquisa
-                Expanded(
-                  child: TextField(
-                    controller: pesquisaController,
-                    decoration: InputDecoration(
-                      labelText: 'Pesquisar...',
-                      border: OutlineInputBorder(),
-                    ),
-                    onChanged: _filtrarPreparacoes,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 20),
-            // Tabela de preparações
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columns: [
-                  DataColumn(label: Text("Nome")),
-                  DataColumn(label: Text("Medida")),
-                  DataColumn(label: Text("PC Líquido")),
-                  DataColumn(label: Text("PC Bruto")),
-                  DataColumn(label: Text("FC")),
-                  DataColumn(label: Text("Grupo")),
-                  DataColumn(label: Text("Item")),
-                  DataColumn(label: Text("Ações")),
-                ],
-                rows: preparacoesFiltradas.map((preparacao) {
-                  return DataRow(cells: [
-                    DataCell(Text(preparacao.nome)),
-                    DataCell(Text(preparacao.medida)),
-                    DataCell(Text(preparacao.pcLiquido.toString())),
-                    DataCell(Text(preparacao.pcBruto.toString())),
-                    DataCell(Text(preparacao.fc.toString())),
-                    DataCell(Text(preparacao.grupo)),
-                    DataCell(Text(preparacao.item)),
-                    DataCell(Row(
-                      children: [
-                        IconButton(
-                          icon: Icon(Icons.edit),
-                          onPressed: () => _abrirTelaEdicao(preparacao),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.delete),
-                          onPressed: () => _confirmarApagar(preparacao),
-                        ),
-                      ],
-                    )),
-                  ]);
-                }).toList(),
-              ),
-            ),
-          ],
-        ),
+  void dispose() {
+    _nomeController.dispose();
+    _pcLiquidoController.dispose();
+    _pcBrutoController.dispose();
+    _fcController.dispose();
+    _fonteController.dispose();
+    _grupoController.dispose();
+    _pesquisaController.dispose();
+    super.dispose();
+  }
+
+  // ======= UI Helpers (replicando EscolaView) =======
+
+  InputDecoration _searchDecoration() {
+    return InputDecoration(
+      hintText: 'Buscar preparação...',
+      hintStyle:
+          const TextStyle(color: textSecondary, fontWeight: FontWeight.w500),
+      prefixIcon: const Icon(Icons.search_rounded, color: textSecondary),
+      filled: true,
+      fillColor: surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: border, width: 1.2),
       ),
     );
   }
 
+  InputDecoration _fieldDecoration(String label, {IconData? icon}) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: textSecondary),
+      prefixIcon: icon == null ? null : Icon(icon, color: primary),
+      filled: true,
+      fillColor: surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: primary, width: 1.2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Colors.redAccent),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Colors.redAccent, width: 1.2),
+      ),
+    );
+  }
+
+  Widget _sectionCard({required Widget child}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(14),
+      child: child,
+    );
+  }
+
+  Widget _constrainedBody({required Widget child}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double maxWidth = constraints.maxWidth >= 900 ? 980 : 99999;
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
+  // ======= filtros =======
+
   void _filtrarPreparacoes(String query) {
-    List<Preparacao> filtradas = _controller.listarPreparacoes();
-    
-    if (query.isNotEmpty) {
-      if (selectedFilterType == 'Nome') {
-        filtradas = filtradas.where((p) => p.nome.toLowerCase().contains(query.toLowerCase())).toList();
-      } else if (selectedFilterType == 'Grupo') {
-        filtradas = filtradas.where((p) => p.grupo.toLowerCase().contains(query.toLowerCase())).toList();
-      } else if (selectedFilterType == 'Item') {
-        filtradas = filtradas.where((p) => p.item.toLowerCase().contains(query.toLowerCase())).toList();
+    var filtradas = _controller.listarPreparacoes();
+    final q = query.trim().toLowerCase();
+
+    if (q.isNotEmpty) {
+      if (_tipoFiltro == 'Nome') {
+        filtradas =
+            filtradas.where((p) => p.nome.toLowerCase().contains(q)).toList();
+      } else if (_tipoFiltro == 'Grupo') {
+        filtradas =
+            filtradas.where((p) => p.grupo.toLowerCase().contains(q)).toList();
+      } else if (_tipoFiltro == 'Item') {
+        filtradas =
+            filtradas.where((p) => p.item.toLowerCase().contains(q)).toList();
       }
     }
 
+    setState(() => _preparacoesFiltradas = filtradas);
+  }
+
+  // ======= CRUD =======
+
+  void _limparCampos() {
     setState(() {
-      preparacoesFiltradas = filtradas;
+      _nomeController.clear();
+      _pcLiquidoController.clear();
+      _pcBrutoController.clear();
+      _fcController.clear();
+      _fonteController.clear();
+      _grupoController.clear();
+      _pesquisaController.clear();
+      _itemSelecionado = null;
+      _medidaSelecionada = null;
+      _tipoFiltro = 'Nome';
+      _preparacoesFiltradas = _controller.listarPreparacoes();
     });
   }
 
-  // Método de confirmação para apagar
-  void _confirmarApagar(Preparacao preparacao) {
+  void _adicionarPreparacao() {
+    if (!_formKey.currentState!.validate()) return;
+    if (_itemSelecionado == null || _medidaSelecionada == null) return;
+
+    final preparacao = Preparacao(
+      nome: _nomeController.text.trim(),
+      medida: _medidaSelecionada!,
+      pcLiquido: double.parse(_pcLiquidoController.text.trim()),
+      pcBruto: double.parse(_pcBrutoController.text.trim()),
+      fc: int.parse(_fcController.text.trim()),
+      fonteDeInformacoes: _fonteController.text.trim(),
+      grupo: _grupoController.text.trim(),
+      item: _itemSelecionado!,
+    );
+
+    final sucesso = _controller.adicionarPreparacao(preparacao);
+    if (sucesso) {
+      setState(() => _preparacoesFiltradas = _controller.listarPreparacoes());
+      Navigator.pop(context); // fecha o modal
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Preparação adicionada com sucesso!')),
+      );
+      _limparCampos();
+      return;
+    }
+
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (_) => AlertDialog(
+        title: const Text("Erro"),
+        content: const Text("Já existe uma preparação com esse nome."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("OK"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmarRemocao(Preparacao preparacao) async {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) {
         return AlertDialog(
-          title: Text("Confirmar Apagar"),
-          content: Text("Você tem certeza que deseja apagar '${preparacao.nome}'?"),
-          actions: <Widget>[
+          title: const Text('Excluir preparação?'),
+          content: const Text('Essa ação não pode ser desfeita.'),
+          actions: [
             TextButton(
-              child: Text("Cancelar"),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
             ),
             TextButton(
-              child: Text("Apagar"),
               onPressed: () {
                 _controller.removerPreparacao(preparacao.nome);
-                setState(() {
-                  preparacoesFiltradas = _controller.listarPreparacoes();
-                });
-                Navigator.of(context).pop();
+                setState(() =>
+                    _preparacoesFiltradas = _controller.listarPreparacoes());
+                Navigator.pop(context);
               },
+              child: const Text('Excluir'),
             ),
           ],
         );
@@ -226,209 +253,518 @@ class _PreparacaoViewState extends State<PreparacaoView> {
     );
   }
 
-  // Método para abrir a tela de edição
-  void _abrirTelaEdicao(Preparacao preparacao) {
-  nomeController.text = preparacao.nome;
-  medidaController.text = preparacao.medida;
-  pcLiquidoController.text = preparacao.pcLiquido.toString();
-  pcBrutoController.text = preparacao.pcBruto.toString();
-  fcController.text = preparacao.fc.toString();
-  fonteController.text = preparacao.fonteDeInformacoes;
-  grupoController.text = preparacao.grupo;
-  itemController.text = preparacao.item;
+  void _editarPreparacao(Preparacao p) {
+    _nomeController.text = p.nome;
+    _pcLiquidoController.text = p.pcLiquido.toString();
+    _pcBrutoController.text = p.pcBruto.toString();
+    _fcController.text = p.fc.toString();
+    _fonteController.text = p.fonteDeInformacoes;
+    _grupoController.text = p.grupo;
+    _itemSelecionado = p.item;
+    _medidaSelecionada = p.medida;
 
-  // Definir valores selecionados
-  selectedItem = preparacao.item;
-  selectedMedida = preparacao.medida;
+    _abrirModalCadastroEdicao(isEdit: true, originalName: p.nome);
+  }
 
-  showDialog(
-    context: context,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: Text("Alterar Preparação"),
-        content: Container(
-          width: double.maxFinite,  // Garante que o conteúdo ocupe toda a largura disponível
-          height: 600,  // Ajusta a altura do dialog (aumente ou diminua conforme necessário)
-          child: SingleChildScrollView(  // Permite rolar o conteúdo se necessário
-            child: Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  _buildTextField("Nome", nomeController),
-                  _buildDropdown("Item", itens, selectedItem, (value) {
-                    setState(() {
-                      selectedItem = value;
-                    });
-                  }),
-                  _buildDropdown("Medida", medidas, selectedMedida, (value) {
-                    setState(() {
-                      selectedMedida = value;
-                    });
-                  }),
-                  Row(
+  void _salvarEdicao(String originalName) {
+    if (!_formKey.currentState!.validate()) return;
+    if (_itemSelecionado == null || _medidaSelecionada == null) return;
+
+    final nova = Preparacao(
+      nome: _nomeController.text.trim(),
+      medida: _medidaSelecionada!,
+      pcLiquido: double.parse(_pcLiquidoController.text.trim()),
+      pcBruto: double.parse(_pcBrutoController.text.trim()),
+      fc: int.parse(_fcController.text.trim()),
+      fonteDeInformacoes: _fonteController.text.trim(),
+      grupo: _grupoController.text.trim(),
+      item: _itemSelecionado!,
+    );
+
+    _controller.atualizarPreparacao(originalName, nova);
+    setState(() => _preparacoesFiltradas = _controller.listarPreparacoes());
+    Navigator.pop(context);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Alterações salvas!')),
+    );
+    _limparCampos();
+  }
+
+  // ======= Modal (igual padrão EscolaView) =======
+
+  void _abrirModalCadastroEdicao({required bool isEdit, String? originalName}) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: bg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 14,
+              bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+            ),
+            child: _constrainedBody(
+              child: _sectionCard(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: _buildTextField("PC Líquido", pcLiquidoController, isNumeric: true, isDouble: true)),
-                      SizedBox(width: 16),
-                      Expanded(child: _buildTextField("PC Bruto", pcBrutoController, isNumeric: true, isDouble: true)),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              isEdit
+                                  ? 'Editar preparação'
+                                  : 'Cadastrar preparação',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: textPrimary,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              _limparCampos();
+                            },
+                            child: const Text('Cancelar',
+                                style: TextStyle(color: textSecondary)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: _nomeController,
+                        decoration:
+                            _fieldDecoration('Nome', icon: Icons.badge_rounded),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'Campo obrigatório'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: _itemSelecionado,
+                        items: _itens
+                            .map((i) =>
+                                DropdownMenuItem(value: i, child: Text(i)))
+                            .toList(),
+                        onChanged: (v) => setState(() => _itemSelecionado = v),
+                        decoration: _fieldDecoration('Item',
+                            icon: Icons.inventory_2_rounded),
+                        validator: (v) =>
+                            v == null ? 'Campo obrigatório' : null,
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: _medidaSelecionada,
+                        items: _medidas
+                            .map((m) =>
+                                DropdownMenuItem(value: m, child: Text(m)))
+                            .toList(),
+                        onChanged: (v) =>
+                            setState(() => _medidaSelecionada = v),
+                        decoration: _fieldDecoration('Medida',
+                            icon: Icons.straighten_rounded),
+                        validator: (v) =>
+                            v == null ? 'Campo obrigatório' : null,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _pcLiquidoController,
+                              decoration: _fieldDecoration('PC Líquido',
+                                  icon: Icons.water_drop_rounded),
+                              keyboardType: TextInputType.number,
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty)
+                                  return 'Campo obrigatório';
+                                if (double.tryParse(v.trim()) == null)
+                                  return 'Valor inválido';
+                                return null;
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _pcBrutoController,
+                              decoration: _fieldDecoration('PC Bruto',
+                                  icon: Icons.scale_rounded),
+                              keyboardType: TextInputType.number,
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty)
+                                  return 'Campo obrigatório';
+                                if (double.tryParse(v.trim()) == null)
+                                  return 'Valor inválido';
+                                return null;
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _fcController,
+                        decoration: _fieldDecoration('FC',
+                            icon: Icons.calculate_rounded),
+                        keyboardType: TextInputType.number,
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty)
+                            return 'Campo obrigatório';
+                          if (int.tryParse(v.trim()) == null)
+                            return 'Valor inválido';
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _fonteController,
+                        decoration: _fieldDecoration('Fonte de Informações',
+                            icon: Icons.info_outline_rounded),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'Campo obrigatório'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _grupoController,
+                        decoration: _fieldDecoration('Grupo',
+                            icon: Icons.folder_rounded),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'Campo obrigatório'
+                            : null,
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            if (isEdit) {
+                              _salvarEdicao(originalName!);
+                            } else {
+                              _adicionarPreparacao();
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primary,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            isEdit
+                                ? 'Salvar alterações'
+                                : 'Adicionar preparação',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                  _buildTextField("FC", fcController, isNumeric: true, isInt: true),
-                  _buildTextField("Fonte de Informações", fonteController),
-                  _buildTextField("Grupo", grupoController),
-                  SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        Preparacao novaPreparacao = Preparacao(
-                          nome: nomeController.text,
-                          medida: selectedMedida!,
-                          pcLiquido: double.parse(pcLiquidoController.text),
-                          pcBruto: double.parse(pcBrutoController.text),
-                          fc: int.parse(fcController.text),
-                          fonteDeInformacoes: fonteController.text,
-                          grupo: grupoController.text,
-                          item: selectedItem!,
-                        );
-                        _controller.atualizarPreparacao(preparacao.nome, novaPreparacao);
-                        setState(() {
-                          preparacoesFiltradas = _controller.listarPreparacoes();
-                        });
-
-                        // Limpar os campos após editar
-                        nomeController.clear();
-                        medidaController.clear();
-                        pcLiquidoController.clear();
-                        pcBrutoController.clear();
-                        fcController.clear();
-                        fonteController.clear();
-                        grupoController.clear();
-                        itemController.clear();
-                        pesquisaController.clear();
-                        setState(() {
-                          selectedItem = null;
-                          selectedMedida = null;
-                        });
-
-                        Navigator.of(context).pop();
-                      }
-                    },
-                    child: Text("Salvar Alterações"),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-    },
-  );
-}
-
-
-  // Método para adicionar uma nova preparação
-  void _adicionarPreparacao() {
-    if (_formKey.currentState!.validate()) {
-      Preparacao preparacao = Preparacao(
-        nome: nomeController.text,
-        medida: selectedMedida!,
-        pcLiquido: double.parse(pcLiquidoController.text),
-        pcBruto: double.parse(pcBrutoController.text),
-        fc: int.parse(fcController.text),
-        fonteDeInformacoes: fonteController.text,
-        grupo: grupoController.text,
-        item: selectedItem!,
-      );
-      bool sucesso = _controller.adicionarPreparacao(preparacao);
-      if (sucesso) {
-        setState(() {
-          preparacoesFiltradas = _controller.listarPreparacoes();
-        });
-
-        // Limpar os campos após adicionar
-        nomeController.clear();
-        medidaController.clear();
-        pcLiquidoController.clear();
-        pcBrutoController.clear();
-        fcController.clear();
-        fonteController.clear();
-        grupoController.clear();
-        itemController.clear();
-        pesquisaController.clear();
-        setState(() {
-          selectedItem = null;
-          selectedMedida = null;
-        });
-      } else {
-        // Exibir um alerta se a preparação já existir
-        showDialog(
-          context: context,
-          builder: (BuildContext context) {
-            return AlertDialog(
-              title: Text("Erro"),
-              content: Text("Já existe uma preparação com esse nome."),
-              actions: <Widget>[
-                TextButton(
-                  child: Text("OK"),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                ),
-              ],
-            );
-          },
         );
-      }
-    }
-  }
-
-  Widget _buildTextField(String label, TextEditingController controller, {bool isNumeric = false, bool isInt = false, bool isDouble = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: TextFormField(
-        controller: controller,
-        decoration: InputDecoration(
-          labelText: label,
-          border: OutlineInputBorder(),
-        ),
-        keyboardType: isNumeric ? TextInputType.number : TextInputType.text,
-        validator: (value) {
-          if (value!.isEmpty) {
-            return 'Este campo é obrigatório';
-          }
-          if (isInt && int.tryParse(value) == null) {
-            return 'Por favor, insira um número inteiro válido';
-          }
-          if (isDouble && double.tryParse(value) == null) {
-            return 'Por favor, insira um número válido';
-          }
-          return null;
-        },
-      ),
+      },
     );
   }
 
-  Widget _buildDropdown(String label, List<String> items, String? selectedValue, ValueChanged<String?> onChanged) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: DropdownButtonFormField<String>(
-        value: selectedValue,
-        decoration: InputDecoration(
-          labelText: label,
-          border: OutlineInputBorder(),
+  // ======= BUILD (replicando EscolaView) =======
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _pesquisaController.text.trim().toLowerCase();
+
+    final preparacoes = _controller.listarPreparacoes().where((p) {
+      if (query.isEmpty) return true;
+      if (_tipoFiltro == 'Nome') return p.nome.toLowerCase().contains(query);
+      if (_tipoFiltro == 'Grupo') return p.grupo.toLowerCase().contains(query);
+      return p.item.toLowerCase().contains(query);
+    }).toList();
+
+    // mantém lista sincronizada com UI
+    _preparacoesFiltradas = preparacoes;
+
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: bg,
+        elevation: 0,
+        toolbarHeight: 76,
+        automaticallyImplyLeading: false,
+        leadingWidth: 56,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 10),
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded, color: textPrimary),
+            onPressed: () => Navigator.pop(context),
+            tooltip: 'Voltar',
+          ),
         ),
-        items: items.map((item) {
-          return DropdownMenuItem<String>(
-            value: item,
-            child: Text(item),
-          );
-        }).toList(),
-        onChanged: onChanged,
-        validator: (value) {
-          if (value == null) {
-            return 'Este campo é obrigatório';
-          }
-          return null;
-        },
+        titleSpacing: 0,
+        title: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text(
+                'Preparações',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: textPrimary,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${_preparacoesFiltradas.length} preparações cadastradas',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 14),
+            child: _AddButton(
+              onPressed: () {
+                _limparCampos();
+                _abrirModalCadastroEdicao(isEdit: false);
+              },
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: _constrainedBody(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+            children: [
+              // Busca + filtro (mesmo estilo)
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: border),
+                    ),
+                    child: DropdownButton<String>(
+                      value: _tipoFiltro,
+                      underline: const SizedBox.shrink(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => _tipoFiltro = value);
+                      },
+                      items: const ['Nome', 'Grupo', 'Item']
+                          .map(
+                              (t) => DropdownMenuItem(value: t, child: Text(t)))
+                          .toList(),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _pesquisaController,
+                      decoration: _searchDecoration(),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              if (_preparacoesFiltradas.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 14),
+                  child: Text(
+                    'Nenhuma preparação encontrada.',
+                    style: TextStyle(
+                        color: textSecondary, fontWeight: FontWeight.w600),
+                  ),
+                )
+              else
+                ..._preparacoesFiltradas.map(
+                  (p) => Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: _PreparacaoListCard(
+                      preparacao: p,
+                      onTap: () => _editarPreparacao(p),
+                      onDelete: () => _confirmarRemocao(p),
+                      primary: primary,
+                      primarySoft: primarySoft,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  static const Color primary = Color(0xFF1F8E4D);
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: primary,
+          padding: EdgeInsets.zero,
+          elevation: 0,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        child: const Icon(Icons.add_rounded, color: Colors.white, size: 22),
+      ),
+    );
+  }
+}
+
+class _PreparacaoListCard extends StatelessWidget {
+  const _PreparacaoListCard({
+    required this.preparacao,
+    required this.onTap,
+    required this.onDelete,
+    required this.primary,
+    required this.primarySoft,
+  });
+
+  final Preparacao preparacao;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+  final Color primary;
+  final Color primarySoft;
+
+  static const Color surface = Colors.white;
+  static const Color textPrimary = Color(0xFF111827);
+  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color border = Color(0xFFE5E7EB);
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        onLongPress: onDelete, // acessível como no comentário da escola
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 14,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: primarySoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.kitchen_rounded, color: primary, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      preparacao.nome,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        color: textPrimary,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(Icons.inventory_2_outlined,
+                            size: 15, color: textSecondary),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            preparacao.item,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.8,
+                              fontWeight: FontWeight.w600,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Icon(Icons.folder_outlined,
+                            size: 15, color: textSecondary),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            preparacao.grupo,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.8,
+                              fontWeight: FontWeight.w700,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: primary, size: 26),
+            ],
+          ),
+        ),
       ),
     );
   }
