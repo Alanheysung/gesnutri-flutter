@@ -83,8 +83,8 @@ class _HomeViewsState extends State<HomeViews> {
       appBar: AppBar(
         backgroundColor: bg,
         elevation: 0,
-        toolbarHeight: 64,
-        leadingWidth: 56,
+        toolbarHeight: 70,
+        leadingWidth: 70,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
           child: _AppLogo(primary: primary, primarySoft: primarySoft),
@@ -305,6 +305,8 @@ class _HomeGridCard extends StatelessWidget {
   }
 }
 
+/// ✅ LOGO ALTERADA: agora carrega uma imagem genérica da web.
+/// Depois é só trocar a URL por uma imagem sua.
 class _AppLogo extends StatelessWidget {
   const _AppLogo({
     required this.primary,
@@ -317,13 +319,25 @@ class _AppLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 34,
-      height: 34,
+      width: 50,
+      height: 50,
       decoration: BoxDecoration(
-        color: primary,
+        //color: primarySoft,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Icon(Icons.eco_rounded, color: primarySoft, size: 18),
+      clipBehavior: Clip.antiAlias,
+      child: Image.network(
+        'https://raw.githubusercontent.com/alancsiilva/-public-assets-logo-logo.png/main/logo.png', // 👈 imagem genérica (placeholder)
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          // fallback caso não carregue (sem quebrar o layout)
+          return Icon(
+            Icons.eco_rounded,
+            color: primary,
+            size: 18,
+          );
+        },
+      ),
     );
   }
 }
@@ -343,7 +357,7 @@ class _SystemStatus extends StatelessWidget {
           _StatusDot(color: ok),
           SizedBox(width: 8),
           Text(
-            'Sistema ativo',
+            '',
             style: TextStyle(
               fontSize: 12.5,
               color: textSecondary,
