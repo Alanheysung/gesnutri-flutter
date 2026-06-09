@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import '../Controllers/CardapioController.dart';
-import '../Models/CardapioModel.dart';
+import '../controllers/CardapioController.dart';
+import '../models/CardapioModel.dart';
 
 class CadastrarCardapio extends StatefulWidget {
+  const CadastrarCardapio({super.key});
+
   @override
   State<CadastrarCardapio> createState() => _CadastrarCardapioState();
 }
@@ -40,7 +42,7 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
 
   Cardapio? _cardapioEditando;
 
-  // ===== Paleta (padronizada como as anteriores) =====
+  // ===== Paleta =====
   static const Color bg = Color(0xFFF6F7F7);
   static const Color surface = Colors.white;
   static const Color primary = Color(0xFF1F8E4D);
@@ -50,10 +52,56 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
   static const Color textSecondary = Color(0xFF6B7280);
   static const Color border = Color(0xFFE5E7EB);
 
+  // ===== Listas base (Dropdown) =====
+  final List<String> _escolas = <String>{
+    'Escola Municipal Sol Nascente',
+    'Escola São José',
+    'Creche Pequeno Futuro',
+    'Escola A',
+    'Escola B',
+    'Escola C',
+  }.toList();
+
+  final List<String> _modalidades = <String>{
+    'Creche',
+    'Pré-escola',
+    'Fundamental',
+    'EJA',
+  }.toList();
+
+  final List<String> _tiposRefeicao = <String>{
+    'Desjejum',
+    'Almoço',
+    'Jantar',
+    'Lanche',
+    'Reforço',
+  }.toList();
+
+  final List<String> _tiposItem = <String>{
+    'Alimento',
+    'Preparação',
+  }.toList();
+
   @override
   void initState() {
     super.initState();
-    cardapiosVisiveis = List.from(cardapiosCadastrados);
+
+    cardapiosCadastrados =
+        List<Cardapio>.from(cardapioController.listarCardapios());
+    cardapiosVisiveis = List<Cardapio>.from(cardapiosCadastrados);
+
+    _sanitizarDropdowns();
+  }
+
+  void _sanitizarDropdowns() {
+    _escolaSelecionada =
+        _escolas.contains(_escolaSelecionada) ? _escolaSelecionada : null;
+    _modalidadeSelecionada =
+        _modalidades.contains(_modalidadeSelecionada) ? _modalidadeSelecionada : null;
+    _tipoRefeicaoSelecionado =
+        _tiposRefeicao.contains(_tipoRefeicaoSelecionado) ? _tipoRefeicaoSelecionado : null;
+    _tipoItemSelecionado =
+        _tiposItem.contains(_tipoItemSelecionado) ? _tipoItemSelecionado : null;
   }
 
   @override
@@ -67,7 +115,7 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
     super.dispose();
   }
 
-  // ===== Layout helpers (centralização) =====
+  // ===== Layout helpers =====
   Widget _constrainedBody({required Widget child}) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -142,13 +190,19 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
     );
   }
 
-  List<DropdownMenuItem<String>> _gerarMenuEscolar() {
-    return ['Escola A', 'Escola B', 'Escola C']
-        .map((e) => DropdownMenuItem<String>(value: e, child: Text(e)))
+  List<DropdownMenuItem<String>> _dropdownItems(List<String> values) {
+    final unique = values.toSet().toList();
+    return unique
+        .map((v) => DropdownMenuItem<String>(value: v, child: Text(v)))
         .toList();
   }
 
-  // ===== Regras e ações =====
+  String? _safeValue(String? value, List<String> options) {
+    if (value == null) return null;
+    return options.toSet().contains(value) ? value : null;
+  }
+
+  // ===== Ações =====
   void _limparCampos() {
     nomeController.clear();
     descricaoController.clear();
@@ -164,6 +218,7 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
       _tipoItemSelecionado = null;
       _selectedDateRange = null;
       _cardapioEditando = null;
+      _sanitizarDropdowns();
     });
   }
 
@@ -174,14 +229,18 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
       descricaoController.text = cardapio.descricao;
       _escolaSelecionada = cardapio.escola;
       _modalidadeSelecionada = cardapio.modalidade;
-      periodoController.text = cardapio.periodo ?? '';
+      periodoController.text = cardapio.periodo;
       _tipoRefeicaoSelecionado = cardapio.tipoRefeicao;
       _tipoItemSelecionado = cardapio.tipoItem;
-      itemController.text = cardapio.item ?? '';
-      unidadeMedidaController.text = cardapio.unidadeMedida ?? '';
-      diasSelecionados
-          .updateAll((key, value) => cardapio.diasSemana.contains(key));
+      itemController.text = cardapio.item;
+      unidadeMedidaController.text = cardapio.unidadeMedida;
+      diasSelecionados.updateAll(
+        (key, value) => cardapio.diasSemana.contains(key),
+      );
+
+      _sanitizarDropdowns();
     });
+
     _abrirModalCadastroEdicao(isEdit: true);
   }
 
@@ -205,12 +264,15 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
         content: Text('Tem certeza que deseja excluir "${cardapio.nome}"?'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar')),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
           TextButton(
             onPressed: () {
               setState(() {
-                cardapiosCadastrados.remove(cardapio);
+                cardapioController.removerCardapio(cardapio.nome);
+                cardapiosCadastrados =
+                    List.from(cardapioController.listarCardapios());
                 cardapiosVisiveis = List.from(cardapiosCadastrados);
               });
               Navigator.pop(context);
@@ -245,8 +307,7 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
     }
   }
 
-  String _formatarData(DateTime data) =>
-      "${data.day}/${data.month}/${data.year}";
+  String _formatarData(DateTime data) => "${data.day}/${data.month}/${data.year}";
 
   void _atualizarDiasSelecionados(DateTimeRange range) {
     diasSelecionados.updateAll((key, value) => false);
@@ -282,7 +343,7 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
     }
   }
 
-  // ===== Salvar (add/edit) =====
+  // ===== Salvar =====
   void _salvarCardapio() {
     final nome = nomeController.text.trim();
     final descricao = descricaoController.text.trim();
@@ -299,12 +360,10 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
     if (descricao.isEmpty) erro += '• A descrição não pode estar vazia.\n';
     if (escola == null) erro += '• A escola deve ser selecionada.\n';
     if (modalidade == null) erro += '• A modalidade deve ser selecionada.\n';
-    if (tipoRefeicao == null)
-      erro += '• O tipo de refeição deve ser selecionado.\n';
+    if (tipoRefeicao == null) erro += '• O tipo de refeição deve ser selecionado.\n';
     if (tipoItem == null) erro += '• O tipo de item deve ser selecionado.\n';
     if (item.isEmpty) erro += '• O item não pode estar vazio.\n';
-    if (unidadeMedida.isEmpty)
-      erro += '• A unidade de medida não pode estar vazia.\n';
+    if (unidadeMedida.isEmpty) erro += '• A unidade de medida não pode estar vazia.\n';
     if (!diasSelecionados.containsValue(true)) {
       erro += '• Selecione pelo menos um dia da semana.\n';
     }
@@ -332,19 +391,20 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
       diasSemana: diasAtivos,
     );
 
+    final wasEditing = _cardapioEditando != null;
+
     setState(() {
-      if (_cardapioEditando != null) {
-        final index = cardapiosCadastrados.indexOf(_cardapioEditando!);
-        if (index != -1) cardapiosCadastrados[index] = cardapio;
+      if (wasEditing) {
+        cardapioController.atualizarCardapio(_cardapioEditando!.nome, cardapio);
       } else {
-        cardapiosCadastrados.add(cardapio);
+        cardapioController.adicionarCardapio(cardapio);
       }
+
+      cardapiosCadastrados = List.from(cardapioController.listarCardapios());
       cardapiosVisiveis = List.from(cardapiosCadastrados);
     });
 
-    final wasEditing = _cardapioEditando != null;
-
-    Navigator.pop(context); // fecha o modal
+    Navigator.pop(context);
     _limparCampos();
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -356,8 +416,10 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
     );
   }
 
-  // ===== BottomSheet =====
+  // ===== BottomSheet (CORRIGIDO: COM SCROLL) =====
   void _abrirModalCadastroEdicao({required bool isEdit}) {
+    _sanitizarDropdowns();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -366,200 +428,224 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (_) {
+        final media = MediaQuery.of(context);
+
         return SafeArea(
           child: Padding(
             padding: EdgeInsets.only(
               left: 16,
               right: 16,
               top: 14,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+              bottom: media.viewInsets.bottom + 16,
             ),
             child: _constrainedBody(
               child: _sectionCard(
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                // ✅ LIMITA ALTURA + SCROLL => some o overflow
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: media.size.height * 0.85,
+                  ),
+                  child: SingleChildScrollView(
+                    // ✅ deixa o scroll mais natural no bottomsheet
+                    physics: const BouncingScrollPhysics(),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              isEdit ? 'Editar cardápio' : 'Cadastrar cardápio',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: textPrimary,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  isEdit ? 'Editar cardápio' : 'Cadastrar cardápio',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  _limparCampos();
+                                },
+                                child: const Text(
+                                  'Cancelar',
+                                  style: TextStyle(color: textSecondary),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: nomeController,
+                            decoration: _fieldDecoration(
+                              'Nome do cardápio',
+                              icon: Icons.menu_book_rounded,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: descricaoController,
+                            decoration: _fieldDecoration(
+                              'Descrição',
+                              icon: Icons.notes_rounded,
+                            ),
+                            maxLines: 2,
+                          ),
+                          const SizedBox(height: 12),
+
+                          DropdownButtonFormField<String>(
+                            value: _safeValue(_escolaSelecionada, _escolas),
+                            items: _dropdownItems(_escolas),
+                            onChanged: (v) => setState(() => _escolaSelecionada = v),
+                            decoration: _fieldDecoration(
+                              'Escola',
+                              icon: Icons.school_rounded,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+
+                          DropdownButtonFormField<String>(
+                            value: _safeValue(_modalidadeSelecionada, _modalidades),
+                            items: _dropdownItems(_modalidades),
+                            onChanged: (v) =>
+                                setState(() => _modalidadeSelecionada = v),
+                            decoration: _fieldDecoration(
+                              'Modalidade',
+                              icon: Icons.class_rounded,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+
+                          Row(
+                            children: [
+                              Expanded(
+                                child: DropdownButtonFormField<String>(
+                                  value: _safeValue(
+                                    _tipoRefeicaoSelecionado,
+                                    _tiposRefeicao,
+                                  ),
+                                  items: _dropdownItems(_tiposRefeicao),
+                                  onChanged: (v) =>
+                                      setState(() => _tipoRefeicaoSelecionado = v),
+                                  decoration: _fieldDecoration(
+                                    'Tipo de refeição',
+                                    icon: Icons.restaurant_rounded,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: DropdownButtonFormField<String>(
+                                  value: _safeValue(_tipoItemSelecionado, _tiposItem),
+                                  items: _dropdownItems(_tiposItem),
+                                  onChanged: (v) =>
+                                      setState(() => _tipoItemSelecionado = v),
+                                  decoration: _fieldDecoration(
+                                    'Tipo de item',
+                                    icon: Icons.category_rounded,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+
+                          TextFormField(
+                            controller: itemController,
+                            decoration: _fieldDecoration(
+                              'Item',
+                              icon: Icons.fastfood_rounded,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+
+                          TextFormField(
+                            controller: unidadeMedidaController,
+                            decoration: _fieldDecoration(
+                              'Unidade de medida',
+                              icon: Icons.straighten_rounded,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+
+                          GestureDetector(
+                            onTap: () => _selecionarPeriodo(context),
+                            child: AbsorbPointer(
+                              child: TextFormField(
+                                controller: periodoController,
+                                decoration: _fieldDecoration(
+                                  'Período',
+                                  icon: Icons.date_range_rounded,
+                                ),
                               ),
                             ),
                           ),
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                              _limparCampos();
-                            },
-                            child: const Text('Cancelar',
-                                style: TextStyle(color: textSecondary)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: nomeController,
-                        decoration: _fieldDecoration('Nome do cardápio',
-                            icon: Icons.menu_book_rounded),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: descricaoController,
-                        decoration: _fieldDecoration('Descrição',
-                            icon: Icons.notes_rounded),
-                        maxLines: 2,
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        value: _escolaSelecionada,
-                        items: _gerarMenuEscolar(),
-                        onChanged: (v) =>
-                            setState(() => _escolaSelecionada = v),
-                        decoration: _fieldDecoration('Escola',
-                            icon: Icons.school_rounded),
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        value: _modalidadeSelecionada,
-                        items: const [
-                          'Creche',
-                          'Pré-escola',
-                          'Fundamental',
-                          'EJA'
-                        ]
-                            .map((m) =>
-                                DropdownMenuItem(value: m, child: Text(m)))
-                            .toList(),
-                        onChanged: (v) =>
-                            setState(() => _modalidadeSelecionada = v),
-                        decoration: _fieldDecoration('Modalidade',
-                            icon: Icons.class_rounded),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              value: _tipoRefeicaoSelecionado,
-                              items: const [
-                                'Desjejum',
-                                'Jantar',
-                                'Lanche',
-                                'Reforço'
-                              ]
-                                  .map((t) => DropdownMenuItem(
-                                      value: t, child: Text(t)))
-                                  .toList(),
-                              onChanged: (v) =>
-                                  setState(() => _tipoRefeicaoSelecionado = v),
-                              decoration: _fieldDecoration('Tipo de refeição',
-                                  icon: Icons.restaurant_rounded),
+                          const SizedBox(height: 12),
+
+                          const Text(
+                            'Dias da semana',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: textSecondary,
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              value: _tipoItemSelecionado,
-                              items: const ['Alimento', 'Preparação']
-                                  .map((t) => DropdownMenuItem(
-                                      value: t, child: Text(t)))
-                                  .toList(),
-                              onChanged: (v) =>
-                                  setState(() => _tipoItemSelecionado = v),
-                              decoration: _fieldDecoration('Tipo de item',
-                                  icon: Icons.category_rounded),
+                          const SizedBox(height: 8),
+
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: diasSelecionados.keys.map((dia) {
+                              final selected = diasSelecionados[dia]!;
+                              return ChoiceChip(
+                                label: Text(dia),
+                                selected: selected,
+                                onSelected: (v) =>
+                                    setState(() => diasSelecionados[dia] = v),
+                                selectedColor: primary.withOpacity(0.15),
+                                labelStyle: TextStyle(
+                                  color: selected ? primary : textPrimary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                side: const BorderSide(color: border),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                backgroundColor: surface,
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 14),
+
+                          SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: ElevatedButton(
+                              onPressed: _salvarCardapio,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: primary,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: Text(
+                                isEdit ? 'Salvar alterações' : 'Adicionar cardápio',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: itemController,
-                        decoration: _fieldDecoration('Item',
-                            icon: Icons.fastfood_rounded),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: unidadeMedidaController,
-                        decoration: _fieldDecoration('Unidade de medida',
-                            icon: Icons.straighten_rounded),
-                      ),
-                      const SizedBox(height: 12),
-                      GestureDetector(
-                        onTap: () => _selecionarPeriodo(context),
-                        child: AbsorbPointer(
-                          child: TextFormField(
-                            controller: periodoController,
-                            decoration: _fieldDecoration('Período',
-                                icon: Icons.date_range_rounded),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Dias da semana',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: diasSelecionados.keys.map((dia) {
-                          final selected = diasSelecionados[dia]!;
-                          return ChoiceChip(
-                            label: Text(dia),
-                            selected: selected,
-                            onSelected: (v) =>
-                                setState(() => diasSelecionados[dia] = v),
-                            selectedColor: primary.withOpacity(0.15),
-                            labelStyle: TextStyle(
-                              color: selected ? primary : textPrimary,
-                              fontWeight: FontWeight.w800,
-                            ),
-                            side: const BorderSide(color: border),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            backgroundColor: surface,
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: _salvarCardapio,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: primary,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Text(
-                            isEdit ? 'Salvar alterações' : 'Adicionar cardápio',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -573,12 +659,6 @@ class _CadastrarCardapioState extends State<CadastrarCardapio> {
   // ===== BUILD =====
   @override
   Widget build(BuildContext context) {
-    // lista visível sempre atualizada (mantendo sua ideia)
-    cardapiosVisiveis = List.from(
-        cardapiosVisiveis.isEmpty && pesquisaController.text.isEmpty
-            ? cardapiosCadastrados
-            : cardapiosVisiveis);
-
     final total = cardapiosCadastrados.length;
 
     return Scaffold(
@@ -757,8 +837,11 @@ class _CardapioListCard extends StatelessWidget {
                   color: primarySoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(Icons.restaurant_menu_rounded,
-                    color: primary, size: 22),
+                child: Icon(
+                  Icons.restaurant_menu_rounded,
+                  color: primary,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -782,7 +865,7 @@ class _CardapioListCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            cardapio.escola ?? '—',
+                            cardapio.escola,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12.8,
@@ -796,7 +879,7 @@ class _CardapioListCard extends StatelessWidget {
                             size: 15, color: textSecondary),
                         const SizedBox(width: 6),
                         Text(
-                          (cardapio.diasSemana).length.toString(),
+                          '${cardapio.diasSemana.length} dias',
                           style: const TextStyle(
                             fontSize: 12.8,
                             fontWeight: FontWeight.w800,

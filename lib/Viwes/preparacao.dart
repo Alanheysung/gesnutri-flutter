@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../Controllers/PreparacaoController.dart';
+import '../controllers/PreparacaoController.dart';
 import '../Models/PreparacaoModel.dart';
 
 class PreparacaoView extends StatefulWidget {
@@ -37,9 +37,10 @@ class _PreparacaoViewState extends State<PreparacaoView> {
   String? _medidaSelecionada;
   String _tipoFiltro = 'Nome';
 
-  // TODO: substitua pelos itens reais do seu fluxo
-  final List<String> _itens = const ['Item 1', 'Item 2', 'Item 3'];
-  final List<String> _medidas = const ['g'];
+  // ✅ Itens / medidas (pode trocar depois por dados reais)
+  // ⚠️ Importante: sem duplicados e com valores compatíveis com a edição
+  final List<String> _itens = const ['Item 1', 'Item 2', 'Item 3', 'Batata'];
+  final List<String> _medidas = const ['g', 'kg', 'ml', 'un'];
 
   List<Preparacao> _preparacoesFiltradas = [];
 
@@ -253,15 +254,23 @@ class _PreparacaoViewState extends State<PreparacaoView> {
     );
   }
 
+  // ✅ Correção: ao editar, garante setState e garante value válido no dropdown
   void _editarPreparacao(Preparacao p) {
-    _nomeController.text = p.nome;
-    _pcLiquidoController.text = p.pcLiquido.toString();
-    _pcBrutoController.text = p.pcBruto.toString();
-    _fcController.text = p.fc.toString();
-    _fonteController.text = p.fonteDeInformacoes;
-    _grupoController.text = p.grupo;
-    _itemSelecionado = p.item;
-    _medidaSelecionada = p.medida;
+    setState(() {
+      _nomeController.text = p.nome;
+      _pcLiquidoController.text = p.pcLiquido.toString();
+      _pcBrutoController.text = p.pcBruto.toString();
+      _fcController.text = p.fc.toString();
+      _fonteController.text = p.fonteDeInformacoes;
+      _grupoController.text = p.grupo;
+
+      // Se o valor não existir na lista, zera (evita crash)
+      final itensUnicos = _itens.toSet().toList();
+      final medidasUnicas = _medidas.toSet().toList();
+
+      _itemSelecionado = itensUnicos.contains(p.item) ? p.item : null;
+      _medidaSelecionada = medidasUnicas.contains(p.medida) ? p.medida : null;
+    });
 
     _abrirModalCadastroEdicao(isEdit: true, originalName: p.nome);
   }
@@ -294,6 +303,21 @@ class _PreparacaoViewState extends State<PreparacaoView> {
   // ======= Modal (igual padrão EscolaView) =======
 
   void _abrirModalCadastroEdicao({required bool isEdit, String? originalName}) {
+    // ✅ Correção: garante listas sem duplicados
+    final itensUnicos = _itens.toSet().toList();
+    final medidasUnicas = _medidas.toSet().toList();
+
+    // ✅ Correção: garante que value exista no items (senão null)
+    final String? itemValue =
+        (_itemSelecionado != null && itensUnicos.contains(_itemSelecionado))
+            ? _itemSelecionado
+            : null;
+
+    final String? medidaValue =
+        (_medidaSelecionada != null && medidasUnicas.contains(_medidaSelecionada))
+            ? _medidaSelecionada
+            : null;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -322,9 +346,7 @@ class _PreparacaoViewState extends State<PreparacaoView> {
                         children: [
                           Expanded(
                             child: Text(
-                              isEdit
-                                  ? 'Editar preparação'
-                                  : 'Cadastrar preparação',
+                              isEdit ? 'Editar preparação' : 'Cadastrar preparação',
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
@@ -345,39 +367,40 @@ class _PreparacaoViewState extends State<PreparacaoView> {
                       const SizedBox(height: 10),
                       TextFormField(
                         controller: _nomeController,
-                        decoration:
-                            _fieldDecoration('Nome', icon: Icons.badge_rounded),
+                        decoration: _fieldDecoration('Nome', icon: Icons.badge_rounded),
                         validator: (v) => (v == null || v.trim().isEmpty)
                             ? 'Campo obrigatório'
                             : null,
                       ),
                       const SizedBox(height: 12),
+
+                      // ✅ Dropdown Item - corrigido
                       DropdownButtonFormField<String>(
-                        value: _itemSelecionado,
-                        items: _itens
+                        value: itemValue,
+                        items: itensUnicos
                             .map((i) =>
                                 DropdownMenuItem(value: i, child: Text(i)))
                             .toList(),
                         onChanged: (v) => setState(() => _itemSelecionado = v),
-                        decoration: _fieldDecoration('Item',
-                            icon: Icons.inventory_2_rounded),
-                        validator: (v) =>
-                            v == null ? 'Campo obrigatório' : null,
+                        decoration:
+                            _fieldDecoration('Item', icon: Icons.inventory_2_rounded),
+                        validator: (v) => v == null ? 'Campo obrigatório' : null,
                       ),
                       const SizedBox(height: 12),
+
+                      // ✅ Dropdown Medida - corrigido
                       DropdownButtonFormField<String>(
-                        value: _medidaSelecionada,
-                        items: _medidas
+                        value: medidaValue,
+                        items: medidasUnicas
                             .map((m) =>
                                 DropdownMenuItem(value: m, child: Text(m)))
                             .toList(),
-                        onChanged: (v) =>
-                            setState(() => _medidaSelecionada = v),
+                        onChanged: (v) => setState(() => _medidaSelecionada = v),
                         decoration: _fieldDecoration('Medida',
                             icon: Icons.straighten_rounded),
-                        validator: (v) =>
-                            v == null ? 'Campo obrigatório' : null,
+                        validator: (v) => v == null ? 'Campo obrigatório' : null,
                       ),
+
                       const SizedBox(height: 12),
                       Row(
                         children: [
@@ -388,10 +411,8 @@ class _PreparacaoViewState extends State<PreparacaoView> {
                                   icon: Icons.water_drop_rounded),
                               keyboardType: TextInputType.number,
                               validator: (v) {
-                                if (v == null || v.trim().isEmpty)
-                                  return 'Campo obrigatório';
-                                if (double.tryParse(v.trim()) == null)
-                                  return 'Valor inválido';
+                                if (v == null || v.trim().isEmpty) return 'Campo obrigatório';
+                                if (double.tryParse(v.trim()) == null) return 'Valor inválido';
                                 return null;
                               },
                             ),
@@ -404,10 +425,8 @@ class _PreparacaoViewState extends State<PreparacaoView> {
                                   icon: Icons.scale_rounded),
                               keyboardType: TextInputType.number,
                               validator: (v) {
-                                if (v == null || v.trim().isEmpty)
-                                  return 'Campo obrigatório';
-                                if (double.tryParse(v.trim()) == null)
-                                  return 'Valor inválido';
+                                if (v == null || v.trim().isEmpty) return 'Campo obrigatório';
+                                if (double.tryParse(v.trim()) == null) return 'Valor inválido';
                                 return null;
                               },
                             ),
@@ -421,10 +440,8 @@ class _PreparacaoViewState extends State<PreparacaoView> {
                             icon: Icons.calculate_rounded),
                         keyboardType: TextInputType.number,
                         validator: (v) {
-                          if (v == null || v.trim().isEmpty)
-                            return 'Campo obrigatório';
-                          if (int.tryParse(v.trim()) == null)
-                            return 'Valor inválido';
+                          if (v == null || v.trim().isEmpty) return 'Campo obrigatório';
+                          if (int.tryParse(v.trim()) == null) return 'Valor inválido';
                           return null;
                         },
                       ),
@@ -440,8 +457,8 @@ class _PreparacaoViewState extends State<PreparacaoView> {
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _grupoController,
-                        decoration: _fieldDecoration('Grupo',
-                            icon: Icons.folder_rounded),
+                        decoration:
+                            _fieldDecoration('Grupo', icon: Icons.folder_rounded),
                         validator: (v) => (v == null || v.trim().isEmpty)
                             ? 'Campo obrigatório'
                             : null,
@@ -466,9 +483,7 @@ class _PreparacaoViewState extends State<PreparacaoView> {
                             ),
                           ),
                           child: Text(
-                            isEdit
-                                ? 'Salvar alterações'
-                                : 'Adicionar preparação',
+                            isEdit ? 'Salvar alterações' : 'Adicionar preparação',
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
@@ -501,7 +516,6 @@ class _PreparacaoViewState extends State<PreparacaoView> {
       return p.item.toLowerCase().contains(query);
     }).toList();
 
-    // mantém lista sincronizada com UI
     _preparacoesFiltradas = preparacoes;
 
     return Scaffold(
@@ -565,7 +579,6 @@ class _PreparacaoViewState extends State<PreparacaoView> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
             children: [
-              // Busca + filtro (mesmo estilo)
               Row(
                 children: [
                   Container(
@@ -583,8 +596,7 @@ class _PreparacaoViewState extends State<PreparacaoView> {
                         setState(() => _tipoFiltro = value);
                       },
                       items: const ['Nome', 'Grupo', 'Item']
-                          .map(
-                              (t) => DropdownMenuItem(value: t, child: Text(t)))
+                          .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                           .toList(),
                     ),
                   ),
@@ -598,9 +610,7 @@ class _PreparacaoViewState extends State<PreparacaoView> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 16),
-
               if (_preparacoesFiltradas.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 14),
@@ -648,8 +658,7 @@ class _AddButton extends StatelessWidget {
           backgroundColor: primary,
           padding: EdgeInsets.zero,
           elevation: 0,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
         child: const Icon(Icons.add_rounded, color: Colors.white, size: 22),
       ),
@@ -685,7 +694,7 @@ class _PreparacaoListCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
-        onLongPress: onDelete, // acessível como no comentário da escola
+        onLongPress: onDelete,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
@@ -760,6 +769,12 @@ class _PreparacaoListCard extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+              IconButton(
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline_rounded),
+                color: Colors.redAccent,
+                tooltip: 'Excluir',
               ),
               Icon(Icons.chevron_right_rounded, color: primary, size: 26),
             ],

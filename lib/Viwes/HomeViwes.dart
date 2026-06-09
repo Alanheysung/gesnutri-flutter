@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_control_estoque/Viwes/Usuario.dart';
+import 'package:flutter_control_estoque/viwes/usuario/usuario_page.dart';
 import 'cardapio.dart';
-import 'escola.dart';
-import 'referencias_nutricionais.dart';
-import 'preparacao.dart';
-import 'Alimento.dart';
-import 'Relatorio.dart';
-import 'Refeicao.dart';
+import 'escola/escola_page.dart';
+import 'compra/compra_page.dart';
+import 'movimentacoes/movimentacoes_page.dart';
+import 'package:flutter_control_estoque/viwes/alimentos/alimentos_page.dart';
+import 'relatorio/relatorio_page.dart';
+import 'estoque/estoque_page.dart';
 
 class HomeViews extends StatefulWidget {
+  const HomeViews({super.key});
+
   @override
   State<HomeViews> createState() => _HomeViewsState();
 }
@@ -16,14 +18,12 @@ class HomeViews extends StatefulWidget {
 class _HomeViewsState extends State<HomeViews> {
   // Paleta bem próxima do layout da imagem (limpa + verde)
   static const Color bg = Color(0xFFF6F7F7);
-  static const Color surface = Colors.white;
 
   static const Color primary = Color(0xFF1F8E4D);
   static const Color primarySoft = Color(0xFFE6F6EC);
 
   static const Color textPrimary = Color(0xFF111827);
   static const Color textSecondary = Color(0xFF6B7280);
-  static const Color border = Color(0xFFE5E7EB);
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +32,7 @@ class _HomeViewsState extends State<HomeViews> {
         title: 'Escolas',
         description: 'Gerencie as instituições\ncadastradas no sistema',
         icon: Icons.home_work_rounded,
-        screen: EscolaView(),
+        screen: EscolaPage(),
       ),
       _HomeItem(
         title: 'Cardápio',
@@ -41,40 +41,40 @@ class _HomeViewsState extends State<HomeViews> {
         screen: CadastrarCardapio(),
       ),
       _HomeItem(
-        title: 'Referências',
-        description: 'Consulte valores nutricionais de\nreferência',
+        title: 'Compras',
+        description: 'Consulte as compras',
         icon: Icons.menu_book_rounded,
-        screen: ReferenciasNutricionaisTela(),
+        screen: CompraPage(),
       ),
       _HomeItem(
-        title: 'Preparações',
-        description: 'Configure receitas e modos de\npreparo',
+        title: 'Movimentações',
+        description: 'Organize as movimentações',
         icon: Icons.soup_kitchen_rounded,
-        screen: PreparacaoView(),
+        screen: MovimentacaoPage(),
       ),
       _HomeItem(
         title: 'Alimentos',
         description: 'Cadastre e gerencie a base de\nalimentos',
         icon: Icons.apple_rounded,
-        screen: AlimentosScreen(),
+        screen: AlimentoPage(),
       ),
       _HomeItem(
-        title: 'Refeições',
-        description: 'Organize tipos e horários de\nrefeições',
+        title: 'Estoque',
+        description: 'Organize seu estoque aqui',
         icon: Icons.dining_rounded,
-        screen: RefeicoesPage(),
+        screen: EstoquePage(),
       ),
       _HomeItem(
         title: 'Relatórios',
         description: 'Visualize análises e estatísticas',
         icon: Icons.bar_chart_rounded,
-        screen: Relatorio(),
+        screen: RelatorioPage(),
       ),
       _HomeItem(
         title: 'Usuários',
         description: 'Administre contas e permissões',
         icon: Icons.person_rounded,
-        screen: UsuarioScreen(),
+        screen: UsuarioPage(),
       ),
     ];
 
@@ -91,7 +91,7 @@ class _HomeViewsState extends State<HomeViews> {
         ),
         titleSpacing: 8,
         title: const Text(
-          'GestNutri',
+          'GesNutri',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,

@@ -1,5 +1,5 @@
-import '../Models/DistribuicaoModel.dart';
-import '../Models/ProdutoModel.dart';
+import '../models/DistribuicaoModel.dart';
+import '../models/ProdutoModel.dart';
 
 class DistribuicaoController {
   List<Distribuicao> _distribuicoes = [];

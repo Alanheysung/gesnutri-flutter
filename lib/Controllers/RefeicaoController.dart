@@ -1,8 +1,10 @@
 import 'package:collection/collection.dart';
+import 'package:flutter_control_estoque/Dados_Mocks/mock_refeicoes.dart';
 import '../Models/RefeicaoModel.dart';
 
 class RefeicaoController {
-  final List<Refeicao> _refeicoes = [];
+  //final List<Refeicao> _refeicoes = []; // Inicialmente vazio para usar na aplicação real
+  final List<Refeicao> _refeicoes = List.from(refeicoesMock); // Usando dados mock para desenvolvimento
 
   /// Adiciona uma nova refeição, evitando duplicados pelo nome
   bool adicionarRefeicao(Refeicao refeicao) {

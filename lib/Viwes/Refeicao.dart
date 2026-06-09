@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../Controllers/RefeicaoController.dart';
+import '../controllers/RefeicaoController.dart';
 import '../Models/RefeicaoModel.dart';
 
 class RefeicoesPage extends StatefulWidget {
@@ -628,6 +628,12 @@ class _RefeicaoListCard extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+              IconButton(
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline_rounded),
+                color: Colors.redAccent,
+                tooltip: 'Excluir',
               ),
               Icon(Icons.chevron_right_rounded, color: primary, size: 26),
             ],

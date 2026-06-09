@@ -1,33 +1,28 @@
-import '../Models/EstoqueModel.dart';
-import '../Models/ProdutoModel.dart';
+import 'package:flutter/material.dart';
+import '../models/estoque_model.dart';
+import '../services/estoque_service.dart';
 
-class EstoqueController {
-  Estoque _estoque = Estoque(id: 1, produtos: [], dataUltimaAtualizacao: DateTime.now());
+class EstoqueController extends ChangeNotifier {
+  final EstoqueService service;
 
-  // Adicionar produto ao estoque
-  void adicionarAoEstoque(Produto produto) {
-    _estoque.produtos.add(produto);
-    _estoque = Estoque(
-      id: _estoque.id,
-      produtos: _estoque.produtos,
-      dataUltimaAtualizacao: DateTime.now(),
-    );
-    print("Produto '${produto.nome}' adicionado ao estoque!");
-  }
+  EstoqueController(this.service);
 
-  // Remover produto do estoque pelo ID
-  void removerDoEstoque(int produtoId) {
-    _estoque.produtos.removeWhere((produto) => produto.id == produtoId);
-    _estoque = Estoque(
-      id: _estoque.id,
-      produtos: _estoque.produtos,
-      dataUltimaAtualizacao: DateTime.now(),
-    );
-    print("Produto removido do estoque!");
-  }
+  bool isLoading = false;
+  String? erro;
+  List<EstoqueModel> estoque = [];
 
-  // Listar produtos no estoque
-  List<Produto> listarEstoque() {
-    return _estoque.produtos;
+  Future<void> carregarEstoque() async {
+    isLoading = true;
+    erro = null;
+    notifyListeners();
+
+    try {
+      estoque = await service.listarPorEscola();
+    } catch (e) {
+      erro = e.toString();
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
   }
 }

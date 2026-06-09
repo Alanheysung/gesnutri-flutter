@@ -1,7 +1,9 @@
-import '../Models/CardapioModel.dart';
+import '../Dados_Mocks/mock_cardapio.dart';
+import '../models/CardapioModel.dart';
 
 class CardapioController {
-  final List<Cardapio> _cardapios = [];
+  //final List<Cardapio> _cardapios = []; // Lista interna para armazenar os cardápios aplicação real
+  final List<Cardapio> _cardapios = List.from(cardapiosMock);
 
   // Adicionar um novo cardápio
   void adicionarCardapio(Cardapio cardapio) {

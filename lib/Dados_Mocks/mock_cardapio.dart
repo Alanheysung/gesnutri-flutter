@@ -1,0 +1,40 @@
+import '../models/CardapioModel.dart';
+
+final List<Cardapio> cardapiosMock = [
+  Cardapio(
+    nome: 'Cardápio Semana 1',
+    descricao: 'Cardápio para turmas do Fundamental',
+    escola: 'Escola Municipal Sol Nascente',
+    modalidade: 'Ensino Fundamental',
+    periodo: '01/02/2026 - 07/02/2026',
+    tipoRefeicao: 'Almoço',
+    tipoItem: 'Alimento',
+    item: 'Arroz e feijão',
+    unidadeMedida: 'porção',
+    diasSemana: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'],
+  ),
+  Cardapio(
+    nome: 'Cardápio Semana 2',
+    descricao: 'Lanche da tarde (Pré-escola)',
+    escola: 'Escola São José',
+    modalidade: 'Pré-escola',
+    periodo: '01/02/2026 - 07/02/2026',
+    tipoRefeicao: 'Lanche',
+    tipoItem: 'Preparação',
+    item: 'Bolo de banana',
+    unidadeMedida: 'fatia',
+    diasSemana: ['Seg', 'Qua', 'Sex'],
+  ),
+  Cardapio(
+    nome: 'Cardápio Creche - Integral',
+    descricao: 'Ciclo mensal - creche integral',
+    escola: 'Creche Pequeno Futuro',
+    modalidade: 'Creche',
+    periodo: '01/02/2026 - 29/02/2026',
+    tipoRefeicao: 'Desjejum',
+    tipoItem: 'Alimento',
+    item: 'Leite com aveia',
+    unidadeMedida: 'copo',
+    diasSemana: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'],
+  ),
+];

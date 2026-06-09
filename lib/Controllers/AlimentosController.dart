@@ -1,64 +1,87 @@
-import 'package:collection/collection.dart';
-import '../Models/AlimentosModel.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_control_estoque/models/alimentos_model.dart';
+import 'package:flutter_control_estoque/services/alimento_service.dart';
 
-class AlimentosController {
-  final List<Alimentos> _alimentos = [];
+class AlimentoController extends ChangeNotifier {
+  final AlimentoService service;
 
-  /// Adiciona um novo alimento, evitando duplicidade pelo nome
-  bool adicionarAlimento(Alimentos alimento) {
-    if (_alimentos.any((a) => a.nome == alimento.nome)) {
-      return false; // Já existe com o mesmo nome
+  AlimentoController(this.service);
+
+  List<AlimentosModel> alimentos = [];
+  bool isLoading = false;
+  String? erro;
+
+  // Listar todos os alimentos
+  Future<void> carregarAlimentos() async {
+    isLoading = true;
+    erro = null;
+    notifyListeners();
+
+    try {
+      alimentos = await service.listar();
+    } catch (e) {
+      erro = e.toString().replaceAll('Exception: ', '');
+    } finally {
+      isLoading = false;
+      notifyListeners();
     }
-    _alimentos.add(alimento);
-    return true;
   }
 
-  /// Remove alimento pelo nome
-  bool removerAlimento(String nome) {
-    final existe = _alimentos.any((a) => a.nome == nome);
-    if (existe) {
-      _alimentos.removeWhere((a) => a.nome == nome);
+  // Criar novo alimento
+  Future<bool> criar(AlimentosModel alimento) async {
+    isLoading = true;
+    erro = null;
+    notifyListeners();
+
+    try {
+      final novo = await service.criar(alimento);
+      alimentos.add(novo);
       return true;
+    } catch (e) {
+      erro = e.toString().replaceAll('Exception: ', '');
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
     }
-    return false;
   }
 
-  /// Atualiza alimento pelo nome
-  bool atualizarAlimento(String nome, Alimentos novoAlimento) {
-    for (var i = 0; i < _alimentos.length; i++) {
-      if (_alimentos[i].nome == nome) {
-        _alimentos[i] = novoAlimento;
-        return true;
-      }
+  // Editar alimento
+  Future<bool> editar(String id, AlimentosModel alimento) async {
+    isLoading = true;
+    erro = null;
+    notifyListeners();
+
+    try {
+      final atualizado = await service.editar(id, alimento);
+      final index = alimentos.indexWhere((a) => a.id == id);
+      if (index != -1) alimentos[index] = atualizado;
+      return true;
+    } catch (e) {
+      erro = e.toString().replaceAll('Exception: ', '');
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
     }
-    return false;
   }
 
-  /// Buscar alimento pelo nome
-  Alimentos? buscarAlimento(String nome) {
-    return _alimentos.firstWhereOrNull((a) => a.nome == nome);
-  }
+  // Deletar alimento
+  Future<bool> deletar(String id) async {
+    isLoading = true;
+    erro = null;
+    notifyListeners();
 
-  /// Lista todos os alimentos
-  List<Alimentos> listarAlimentos() => List.unmodifiable(_alimentos);
-
-  /// Filtrar alimentos por grupo
-  List<Alimentos> filtrarPorGrupo(String grupo) {
-    return _alimentos.where((a) => a.grupo == grupo).toList();
-  }
-
-  /// Filtrar alimentos por preço máximo
-  List<Alimentos> filtrarPorPrecoMaximo(double precoMaximo) {
-    return _alimentos.where((a) => a.preco <= precoMaximo).toList();
-  }
-
-  /// Filtrar alimentos por faixa de preço
-  List<Alimentos> filtrarPorFaixaPreco(double precoMin, double precoMax) {
-    return _alimentos.where((a) => a.preco >= precoMin && a.preco <= precoMax).toList();
-  }
-
-  /// Limpa todos os alimentos
-  void limparAlimentos() {
-    _alimentos.clear();
+    try {
+      await service.deletar(id);
+      alimentos.removeWhere((a) => a.id == id);
+      return true;
+    } catch (e) {
+      erro = e.toString().replaceAll('Exception: ', '');
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
   }
 }

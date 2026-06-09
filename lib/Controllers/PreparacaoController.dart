@@ -1,8 +1,10 @@
 import 'package:collection/collection.dart';
+import 'package:flutter_control_estoque/Dados_Mocks/mock_preparacao.dart';
 import '../Models/PreparacaoModel.dart';
 
 class PreparacaoController {
-  final List<Preparacao> _preparacoes = [];
+  //final List<Preparacao> _preparacoes = []; // Lista interna para armazenar as preparações em uma aplicação real
+  final List<Preparacao> _preparacoes = List.from(preparacoesMock);
 
   /// Adiciona uma nova preparação, evitando duplicados pelo nome
   bool adicionarPreparacao(Preparacao preparacao) {
